@@ -22,7 +22,7 @@ export function readPlan(text, name) {
   let file;
   try { file = JSON.parse(text.replace(/^\ufeff/, "")); } catch (e) { throw new UserError(`${name} is not valid JSON. ${clean(e.message)}`); }
   if (file?.format !== FORMAT || !Array.isArray(file.plan?.roles)) throw new UserError(`${name} is not a ModelMath plan file. Save one at ${SITE}/blueprint, or start from: modelmath plan --example`);
-  if (!(file.version <= VERSION)) throw new UserError(`${name} was made with a newer version. Update this command: npm install -g github:modelmath-io/tools`);
+  if (!(file.version <= VERSION)) throw new UserError(`${name} was made with a newer version. Update this command: npm install -g github:modelmathai/tools`);
   return file.plan;
 }
 

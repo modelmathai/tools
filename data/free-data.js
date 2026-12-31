@@ -156,7 +156,7 @@ export function signupLink(s, referrals = REFERRALS) {
 }
 
 /** The public command-line tool, shown on the home page and the guide. */
-export const CLI = { repo: "https://github.com/modelmath-io/tools", install: "npm install -g github:modelmath-io/tools\nmodelmath setup" };
+export const CLI = { repo: "https://github.com/modelmathai/tools", install: "npm install -g github:modelmathai/tools\nmodelmath setup" };
 
 /** Cloudflare account ids are 32 hex characters. Anything else is ignored, so page input never reaches a command. */
 export const cleanAccount = (s) => (/^[0-9a-f]{32}$/i.test(String(s ?? "").trim()) ? String(s).trim() : "YOUR_ACCOUNT_ID");
