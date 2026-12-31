@@ -4,7 +4,7 @@
 
 **Not sure what your computer can run?** Pick your Mac or PC at **[modelmath.io/can-i-run](https://modelmath.io/can-i-run)** and see which open models fit, with the command to start each one. No sign-in needed.
 
-[![The "Can I run it?" page with a 32 GB Mac selected, listing the open models that fit and the memory each one needs](docs/images/can-i-run.png)](https://modelmath.io/can-i-run)
+[![Open models that run on a Mac with 32 GB of memory, with the memory each one needs](docs/images/can-i-run.png)](https://modelmath.io/can-i-run)
 
 Run an open model on your own computer, and your text stays with you: no account, no key, no daily limit. When you need a larger model, use a hosted service with your own key. It costs nothing to start either way.
 
