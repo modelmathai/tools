@@ -72,6 +72,16 @@ modelmath commit    # suggests a message for your staged changes
 modelmath review    # looks for bugs in your uncommitted changes
 ```
 
+## What will it cost?
+
+```sh
+modelmath plan my-team.json                    # a team's estimate, from a plan saved on modelmath.io/blueprint
+modelmath cost glm-5.3 --in 5M --out 1M        # one model, by API or on a rented machine
+modelmath compare glm-5.3 kimi-k3.1-pro        # 2 to 4 models side by side
+```
+
+Add `--json` for scripts, or `--pdf --excel` to a plan. See [every option and what the numbers assume](docs/COSTS.md).
+
 ## Your other tools
 
 `modelmath connect` lists guides for Jan, VS Code, Cline, Claude Code, Python, OpenCode and Aider, filled in for the model you chose. It also explains why Cursor's own chat is not supported.
@@ -94,6 +104,7 @@ The program you start can read your key, so use it only with programs you trust.
 
 - With Ollama, your text does not leave your computer. The command refuses Ollama's cloud models, which run on its servers.
 - With a hosted service, your text and key go straight to that company, and the command tells you what it may do with them. ModelMath does not receive either, and there is no tracking.
+- The cost commands read prices from modelmath.io. `modelmath plan` also sends it the answers in your plan file, to work out the estimate. The site does not store them, and never gets your keys.
 - Your key is saved in one file that only your account can read. It is not encrypted. `modelmath status` shows where it is, and `modelmath forget` deletes it.
 - Before text from files, pipes and git goes to a hosted service, it is checked for common kinds of passwords and keys. This does not catch everything.
 

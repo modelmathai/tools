@@ -7,12 +7,14 @@ People can install it from GitHub straight away. To offer the shorter `npm insta
 
 ## Keeping it up to date
 
-Every Monday, a check fails if any service was last checked over 30 days ago. For services, update the site's `public/free-data.js` first, then run:
+Every Monday, a check fails if any service or rental price was last checked over 30 days ago. Update the site's `public/free-data.js` (services) or `public/cloud-data.js` (rental prices) first, then run:
 
 ```sh
-node scripts/sync-data.js ../modelmath/public/free-data.js
+node scripts/sync-data.js ../modelmath/public
 npm test
 ```
+
+This also copies the shared calculations and the PDF and Excel code. To try the cost commands against a local copy of the site, set `MODELMATH_SITE=http://localhost:8787`.
 
 For coding models, open the sources in `data/coding-models.js`, correct the scores and prices, update `checked`, then run `npm run docs`.
 

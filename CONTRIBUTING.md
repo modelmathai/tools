@@ -10,7 +10,7 @@ The most useful help is a corrected fact, or a new service that people can use a
 - "Private" is only for models that run on the person's own computer. Every hosted service says where the text goes.
 - Payment never changes the order or the suggestions. Referral links must be labeled.
 
-The list lives in `data/free-data.js`, which is a copy of the file that the ModelMath site uses. A maintainer makes accepted changes in the site first, then copies them here with `node scripts/sync-data.js <site file>`.
+The list lives in `data/free-data.js`. That file, `cloud-data.js` (rental prices), `open-math.js` and `plan-files.js` are copies of the ones that the ModelMath site uses, so both give the same numbers. A maintainer makes accepted changes in the site first, then copies them here with `node scripts/sync-data.js <the site's public folder>`.
 
 Coding models are in `data/coding-models.js`. Each one needs a score on the same independent test as the others. A score from the company that made the model is not enough.
 
