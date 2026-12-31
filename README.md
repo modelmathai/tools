@@ -25,7 +25,7 @@ See [every option in detail](docs/OPTIONS.md), with limits, sources and the date
 You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```sh
-npm install -g github:modelmath-io/tools
+npm install -g github:modelmathai/tools
 modelmath setup
 ```
 
