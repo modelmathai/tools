@@ -10,8 +10,6 @@ Nothing here yet.
 
 ## Lessons
 
-| Name | What it helps you do | Saves | Shared by |
-| --- | --- | --- | --- |
-| [Sample entry for testing this form](4-sample-entry-for-testing-this-form.md) | A short test of how sharing works. It will be taken down in a few minutes. | time, cost (estimate) | [alvingeo](https://github.com/alvingeo) |
+Nothing here yet.
 
 This page is made by `scripts/community.js`. Do not edit it by hand.
