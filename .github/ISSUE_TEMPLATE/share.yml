@@ -8,6 +8,8 @@ body:
       value: |
         After you submit, an automatic check replies within a few minutes. Then a person reads it. If it is approved, it appears in the [community list](https://github.com/modelmathai/tools/tree/main/community) with your GitHub name.
 
+        Not sure what to share? See [ideas](https://github.com/modelmathai/tools/blob/main/CONTRIBUTING.md#ideas).
+
         Everything here is public. **Never paste a key or a password.** To change an answer later, edit this issue.
   - type: dropdown
     id: kind
@@ -48,7 +50,7 @@ body:
     validations: { required: true }
   - type: textarea
     id: steps
-    attributes: { label: "Steps", description: "The full guide, so that a newcomer can follow it. Put commands between lines of ```. Use links instead of images." }
+    attributes: { label: "Steps", description: "The full guide, so that a newcomer can follow it. Put commands between a line of ```sh and a line of ```, so that we can try them on a new Linux and Mac computer. Use links instead of images." }
     validations: { required: true }
   - type: textarea
     id: verify

@@ -1,0 +1,60 @@
+# Tries the commands in a submission on new, temporary computers that GitHub deletes afterwards.
+# It starts only when a maintainer adds the "try it" label.
+# The commands come from strangers. They run only in the "sandbox" job, which has no secrets, no permissions
+# and no copy of this repository. Never give that job any of these, and never use its output in another job.
+# Never add caching to this repository's workflows either, because a sandbox could leave something in the cache.
+name: Try a submission
+on:
+  issues: { types: [labeled] }
+permissions: {}
+concurrency: { group: "try-${{ github.event.issue.number }}-${{ github.event.label.name }}", cancel-in-progress: true }
+jobs:
+  prepare:
+    if: github.event.label.name == 'try it'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, issues: write }
+    outputs:
+      ready: ${{ steps.read.outputs.ready }}
+      commands: ${{ steps.read.outputs.commands }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - id: read
+        run: node scripts/community.js try
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+  sandbox:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true'
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ name: Linux, os: ubuntu-latest }, { name: Mac, os: macos-latest }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      - name: Run the submitted commands
+        shell: bash
+        env: { COMMANDS: "${{ needs.prepare.outputs.commands }}" }
+        run: |
+          file="$(mktemp)"; printf '%s\n' "$COMMANDS" > "$file"; unset COMMANDS
+          cd "$(mktemp -d)"
+          echo "::stop-commands::$(uuidgen)"
+          bash -e -v -o pipefail "$file" < /dev/null
+  report:
+    needs: [prepare, sandbox]
+    if: always() && needs.prepare.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, issues: write, actions: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/community.js report
+        env: { GITHUB_TOKEN: "${{ github.token }}" }

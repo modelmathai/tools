@@ -1,6 +1,6 @@
 # Checks what people share, and publishes it only after a maintainer adds the "approved" label.
 # Submissions are text from strangers. They are only ever read as data by scripts/community.js:
-# never put issue text in a "run" line, never run or download what a submission links to,
+# never put issue text in a "run" line, never run or download what a submission links to here (try.yml does that),
 # and never add secrets to this workflow.
 name: Community
 on:

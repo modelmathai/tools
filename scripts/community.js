@@ -1,8 +1,10 @@
 // Checks what people share through the "Share a tool or a lesson" form, and publishes it after approval.
-// Runs in .github/workflows/community.yml. Everything in a submission is untrusted text: it is never run,
-// its links are never opened, and replies name the form's questions but never repeat the answers.
+// Runs in .github/workflows/community.yml and try.yml. Everything in a submission is untrusted text: this script
+// never runs it or opens its links, and replies name the form's questions but never repeat the answers.
+// Only the sandbox job in try.yml runs submitted commands, away from this script and its permissions.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { findSecret } from "../src/util.js";
@@ -24,7 +26,7 @@ export const FIELDS = [
   { id: "connection", label: "What is your connection to it?", options: ["I made it", "I work for or am paid by its maker", "I only use it"] },
   { id: "agree", label: "Please confirm", boxes: 3 },
 ];
-const APPROVED = "approved", READY = "ready for review", CHANGES = "needs changes";
+const APPROVED = "approved", TRY = "try it", READY = "ready for review", CHANGES = "needs changes";
 const SETTLE_MINUTES = 10;
 const MARK = "<!-- modelmath-community-check -->";
 // Control, zero-width and direction characters can hide text from the person who approves it.
@@ -113,6 +115,21 @@ export function check(body) {
   for (const [what, re] of LOOK_CLOSER) if (re.test(text)) notes.push(what);
   if (a.connection && a.connection !== "I only use it") notes.push("was written by someone connected to it");
   return { answers: a, problems, notes };
+}
+
+/** The commands in blocks marked sh or bash, from the steps and then the check-and-undo answer. */
+export function commandsIn(a) {
+  const out = [];
+  for (const text of [a.steps, a.verify]) {
+    let fence = null;
+    for (const line of text.split("\n")) {
+      const m = line.match(/^(\s*)(```+|~~~+)\s*(\S*)\s*$/);
+      if (!fence && m) fence = { mark: m[2], indent: m[1].length, take: /^(?:sh|bash|shell)$/i.test(m[3]) };
+      else if (fence && m && !m[3] && m[2].startsWith(fence.mark)) fence = null;
+      else if (fence?.take) out.push(line.slice(Math.min(fence.indent, line.search(/\S|$/))));
+    }
+  }
+  return out.join("\n").trim();
 }
 
 const plain = (s) => s.replace(/[\\`*_{}[\]<>()#+!|~$&@:]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -225,6 +242,7 @@ function github(env = process.env) {
     label: (n, name) => call("POST", `${issue(n)}/labels`, { labels: [name] }),
     unlabel: (n, name) => call("DELETE", `${issue(n)}/labels/${encodeURIComponent(name)}`, null, true),
     say: (n, text) => call("POST", `${issue(n)}/comments`, { body: text }),
+    jobs: async (run) => (await call("GET", `/repos/${repo}/actions/runs/${run}/jobs?per_page=100`)).jobs,
     close: (n) => call("PATCH", issue(n), { state: "closed", state_reason: "completed" }),
     async report(n, text) { // One comment that is kept up to date, so that edits do not fill the page.
       const mine = (await call("GET", `${issue(n)}/comments?per_page=100`)).find((c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARK));
@@ -247,6 +265,27 @@ export async function onCheck(event, gh) {
   await gh.unlabel(n, CHANGES); await gh.label(n, READY);
   await gh.report(n, `Thank you. The automatic check found nothing to fix, and a maintainer will read it next.${notes.length ? `\n\nFor the maintainer, this submission:\n\n${bullets(notes)}` : ""}\n\nThe check reads only the text. It does not open links or run anything.${live}`);
   return "ready";
+}
+
+/** Returns the commands for the sandbox, or null when there is nothing to run. */
+export async function onTry(event, gh) {
+  const n = event.issue.number, stop = async (why) => { await gh.unlabel(n, TRY); await gh.say(n, why); return null; };
+  if (!["admin", "maintain"].includes(await gh.role(event.sender.login))) return stop("Only a maintainer of this repository can start a test.");
+  const { body: text } = await gh.read(n);
+  if (!isSubmission(text)) return stop("Not tested. This issue was not made with the \"Share a tool or a lesson\" form.");
+  const { answers, problems } = check(text);
+  if (problems.length) return stop("Not tested. Please fix what the automatic check found first.");
+  const commands = commandsIn(answers);
+  return commands || stop("There is nothing to test automatically, because no commands are marked with ```sh. A maintainer needs to follow the steps by hand.");
+}
+export async function onReport(event, gh, run) {
+  const n = event.issue.number, jobs = await gh.jobs(run);
+  const result = (name) => {
+    const c = jobs.find((j) => j.name === name)?.conclusion;
+    return `- **${name}:** ${c === "success" ? "every command finished without an error" : c === "failure" ? "a command failed" : "did not finish, or took over 20 minutes"}`;
+  };
+  await gh.unlabel(n, TRY);
+  await gh.say(n, `The commands were tried on new, temporary computers:\n\n${result("Linux")}\n${result("Mac")}\n\n[See what each one printed](https://github.com/${gh.repo}/actions/runs/${run}). This shows only whether the commands ran. It does not show that the tool is safe or that the saving is right. A failure can be expected if the steps need a key, a graphics card or an answer from a person.`);
 }
 
 export async function onPublish(event, gh, { dir, commit, now = new Date() }) {
@@ -275,7 +314,8 @@ export async function onPublish(event, gh, { dir, commit, now = new Date() }) {
   try { commit(`Publish community entry ${n}`, event.sender); }
   catch (e) { await refuse("The page could not be saved to the repository. See the Actions tab."); throw e; }
   await gh.unlabel(n, READY); await gh.unlabel(n, CHANGES);
-  await gh.say(n, `Approved and published: https://github.com/${gh.repo}/blob/main/community/${entry.file}\n\nThank you for helping others.`);
+  // GitHub emails this to the contributor, so nobody has to share an address.
+  await gh.say(n, `Thank you for your contribution, @${login}! Your ${entry.kind} is approved and published, with your name on it:\n\nhttps://github.com/${gh.repo}/blob/main/community/${entry.file}\n\nIt can now help other people save ${entry.saves.join(", ").replace(/, (\w+)$/, " and $1")}. To change it later, edit your submission above and leave a comment.`);
   await gh.close(n);
   return "published";
 }
@@ -301,5 +341,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   else if (command === "check" || command === "publish") {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
     console.log(command === "check" ? await onCheck(event, github()) : await onPublish(event, github(), { dir, commit: commitTo(root) }));
-  } else { console.error("Use: node scripts/community.js check | publish | list"); process.exitCode = 1; }
+  } else if (command === "try") {
+    const commands = await onTry(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), github());
+    const end = randomUUID(); // A random end mark, so the commands cannot add outputs of their own.
+    appendFileSync(process.env.GITHUB_OUTPUT, commands ? `ready=true\ncommands<<${end}\n${commands}\n${end}\n` : "ready=false\n");
+  } else if (command === "report") {
+    await onReport(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), github(), process.env.GITHUB_RUN_ID);
+  } else { console.error("Use: node scripts/community.js check | publish | try | report | list"); process.exitCode = 1; }
 }

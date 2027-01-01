@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { add, check, commitTo, FIELDS, onCheck, onPublish, renderIndex } from "../scripts/community.js";
+import { add, check, commandsIn, commitTo, FIELDS, onCheck, onPublish, onReport, onTry, parse, renderIndex } from "../scripts/community.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const GOOD = {
@@ -102,6 +102,35 @@ test("approval publishes a page, and removing the label takes it down", async ()
   assert.equal(list().length, 1);
   assert.equal(await publish("unlabeled"), "removed");
   assert.equal(list().length, 0); assert.ok(!existsSync(join(dir, "7-a-better-name.md")));
+});
+
+test("the thank-you names the contributor and links to the page, so GitHub emails it to them", async () => {
+  await publish();
+  const said = calls.find(([k]) => k === "say")[2];
+  assert.match(said, /Thank you for your contribution, @someone!/); assert.match(said, /community\/7-local-model-starter\.md/); assert.match(said, /save time and cost\./);
+});
+
+test("only commands marked sh or bash are tried, and only when a maintainer asks", async () => {
+  const steps = "Do this for a good while, please:\n\n```sh\necho one\n```\n\n```json\n{\"no\": 1}\n```\n\n1. Then:\n   ```bash\n   if true; then\n     echo two\n   fi\n   ```\n\n```\nsample output\n```";
+  issue.body = form({ steps, verify: "Check it, then undo it:\n\n```sh\necho three\n```" });
+  assert.equal(await onTry(event(), gh()), "echo one\nif true; then\n  echo two\nfi\necho three");
+  assert.deepEqual(calls, []);
+  role = "write"; assert.equal(await onTry(event(), gh()), null); assert.match(calls.at(-1)[2], /Only a maintainer/);
+  role = "admin"; issue.body = form({ steps: steps.replaceAll("```sh", "```").replaceAll("```bash", "```"), }); assert.equal(await onTry(event(), gh()), null); assert.match(calls.at(-1)[2], /nothing to test/);
+  issue.body = form({ needs: "" }); assert.equal(await onTry(event(), gh()), null);
+  assert.equal(commandsIn(parse(form()).answers), "# not a heading\nnpx starter <name>");
+});
+
+test("the test result says what happened on each computer", async () => {
+  await onReport(event(), { ...gh(), jobs: async () => [{ name: "Linux", conclusion: "success" }, { name: "Mac", conclusion: "failure" }, { name: "prepare", conclusion: "success" }] }, "99");
+  assert.deepEqual(calls[0], ["unlabel", 7, "try it"]);
+  assert.match(calls[1][2], /Linux:\*\* every command finished[\s\S]*Mac:\*\* a command failed[\s\S]*actions\/runs\/99/);
+});
+
+test("the sandbox has no permissions, secrets or copy of this repository", () => {
+  const yml = read("../.github/workflows/try.yml"), box = yml.slice(yml.indexOf("\n  sandbox:"), yml.indexOf("\n  report:"));
+  assert.match(box, /\n    permissions: \{\}\n/); assert.ok(!/uses:|secrets|github\.token|outputs:/.test(box.replace(/needs\.prepare\.outputs/g, "")));
+  assert.equal(yml.split("needs.prepare.outputs.commands").length, 2);
 });
 
 test("nothing is published without a maintainer, after a late edit, or with a problem", async () => {
