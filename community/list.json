@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "issue": 4,
+    "file": "4-sample-entry-for-testing-this-form.md",
+    "kind": "lesson",
+    "name": "Sample entry for testing this form",
+    "summary": "A short test of how sharing works. It will be taken down in a few minutes.",
+    "saves": [
+      "time",
+      "cost"
+    ],
+    "measured": false,
+    "link": null,
+    "license": null,
+    "by": "alvingeo",
+    "connection": "I made it",
+    "approved": "2027-01-01"
+  }
+]
