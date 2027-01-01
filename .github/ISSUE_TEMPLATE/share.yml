@@ -1,0 +1,72 @@
+name: Share a tool or a lesson
+description: Help others set up something with AI and save time, cost or energy
+labels: [submission]
+assignees: [alvingeo]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        After you submit, an automatic check replies within a few minutes. Then a person reads it. If it is approved, it appears in the [community list](https://github.com/modelmathai/tools/tree/main/community) with your GitHub name.
+
+        Everything here is public. **Never paste a key or a password.** To change an answer later, edit this issue.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you sharing?
+      description: A tool is something people install or run. A lesson is a guide or something you learned.
+      options: [A tool, A lesson]
+    validations: { required: true }
+  - type: input
+    id: name
+    attributes: { label: "Name", description: "Up to 60 characters.", placeholder: "Run a private coding assistant on a laptop" }
+    validations: { required: true }
+  - type: textarea
+    id: summary
+    attributes: { label: "What does it help people do?", description: "One or two plain sentences, up to 240 characters." }
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: "Link", description: "For a tool, its public source code. Your code stays in your own repository. For a lesson, the original page if there is one.", placeholder: "https://github.com/you/your-tool" }
+  - type: input
+    id: license
+    attributes: { label: "Open-source license", description: "Tools only, such as MIT or Apache-2.0." }
+  - type: dropdown
+    id: saves
+    attributes: { label: "What does it save?", multiple: true, options: [Time, Cost, Energy] }
+    validations: { required: true }
+  - type: dropdown
+    id: basis
+    attributes: { label: "Is the saving measured?", options: [I measured it, It is an estimate] }
+    validations: { required: true }
+  - type: textarea
+    id: saving
+    attributes: { label: "How much does it save?", description: "Compare before and after, and say how you worked it out.", placeholder: "Setup took 2 hours by hand and 10 minutes with this, on 3 laptops." }
+    validations: { required: true }
+  - type: textarea
+    id: needs
+    attributes: { label: "What do people need first?", description: "System, memory, other programs, accounts, and anything they have to pay for." }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: "Steps", description: "The full guide, so that a newcomer can follow it. Put commands between lines of ```. Use links instead of images." }
+    validations: { required: true }
+  - type: textarea
+    id: verify
+    attributes: { label: "How do people check that it worked, and undo it?" }
+    validations: { required: true }
+  - type: textarea
+    id: access
+    attributes: { label: "What can it read, change or send?", description: "Files, keys, accounts, and where people's text goes. Write \"Nothing\" if that is true." }
+    validations: { required: true }
+  - type: dropdown
+    id: connection
+    attributes: { label: "What is your connection to it?", options: [I made it, I work for or am paid by its maker, I only use it] }
+    validations: { required: true }
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: Please confirm
+      options:
+        - { label: "I followed these steps myself and they worked.", required: true }
+        - { label: "I may share this text, and it can be published here under the MIT license with my GitHub name.", required: true }
+        - { label: "It has no keys, passwords, private information or referral links.", required: true }

@@ -112,6 +112,10 @@ Set `MODELMATH_GROQ_KEY` (or `_NVIDIA_`, `_OPENROUTER_`, `_GOOGLE_`, `_CLOUDFLAR
 
 Behind a company proxy, use Node.js 24 or newer and set `NODE_USE_ENV_PROXY=1`.
 
+## Shared by the community
+
+See [tools and lessons from other people](community/README.md) that save time, cost or energy. Have one? [Share it with this form](https://github.com/modelmathai/tools/issues/new?template=share.yml).
+
 ## Help keep it right
 
 Limits change often. If a fact is wrong, please [open an issue](../../issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md).
