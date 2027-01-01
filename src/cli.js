@@ -2,9 +2,10 @@ import { createInterface } from "node:readline";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { daysOld, GOALS, modelsOf, NOT_FREE, SERVICES, signupLink, STALE_DAYS } from "../data/free-data.js";
-import { chat, listModels } from "./api.js";
+import { chat, downloadCatalog, listModels } from "./api.js";
 import { code, table } from "./code.js";
 import { CLI_TOOLS, guideFor, openCodeConfig, runEnv } from "./connect.js";
+import { serve, SETUP } from "./mcp.js";
 import { copyText, git, runProgram } from "./process.js";
 import { hidden, question, readAll } from "./prompt.js";
 import { checkModel, connection, getService, isAccount, setupSteps } from "./services.js";
@@ -36,6 +37,7 @@ Coding (inside a git project)
 Your tools
   modelmath connect [tool]      Set up ${CLI_TOOLS.map((t) => t.label).join(", ")}
   modelmath run -- <program>    Start a program with your key and model filled in
+  modelmath mcp                 Let your AI assistant look up models and prices
   modelmath copy-key [service]  Put your saved key on the clipboard
 
 Settings
@@ -258,7 +260,11 @@ function showGuide(toolId, conn, write) {
   if (g.source) out(`\nOfficial guide: ${g.source}`);
 }
 
+const version = () => JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
 async function command(name, args, o, rest) {
+  // The helper needs no settings, so a broken settings file must not stop it.
+  if (name === "mcp") return process.stdin.isTTY ? out(SETUP) : serve({ version: version(), download: downloadCatalog });
   const config = load();
   const conn = (id = o.service) => connection(current(config, id), config, { model: o.model });
   switch (name) {
@@ -357,7 +363,7 @@ export async function main(argv) {
     try { parsed = parseArgs({ args: own, options: OPTIONS, allowPositionals: true }); }
     catch (e) { throw new UserError(`${e.message.split(". ")[0]}. Run: modelmath help`); }
     const { values: o, positionals: [name, ...args] } = parsed;
-    if (o.version) { out(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version); return 0; }
+    if (o.version) { out(version()); return 0; }
     if (!name || name === "help" || o.help) { out(HELP); return 0; }
     if (rest.length && name !== "run" && name !== "code") args.push(...rest);
     return (await command(name, args, o, rest)) ?? 0;

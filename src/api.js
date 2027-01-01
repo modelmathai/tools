@@ -1,4 +1,6 @@
-// The only file that uses the network. It talks to the service the person chose, and to nothing else.
+// The only file that uses the network. It talks to the service the person chose. For the model helper, it also downloads
+// ModelMath's public model list, without sending anything about the person or their question.
+import { readCatalog, SITE } from "./catalog.js";
 import { clean, UserError } from "./util.js";
 
 const headers = (conn) => ({ Authorization: `Bearer ${conn.key}`, "Content-Type": "application/json" });
@@ -93,4 +95,18 @@ export async function listModels(conn, { all = false } = {}) {
     if (conn.svc.id === "openrouter" && !all) return ids.filter((id) => id.endsWith(":free") || id === "openrouter/free").sort();
     return ids.sort();
   } catch (e) { throw wrap(e); } finally { done(); }
+}
+
+/** ModelMath's public list of models, prices and scores. The request is the same for everyone. */
+export async function downloadCatalog({ url = `${SITE}/api/catalog`, timeoutMs = 20_000 } = {}) {
+  let json;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) throw new UserError(`ModelMath's model list is not available right now (error ${res.status}). Try again in a minute.`, { kind: "service" });
+    json = await res.json();
+  } catch (e) {
+    if (e instanceof UserError) throw e;
+    throw new UserError(`Could not download ModelMath's model list. Check your internet connection. (${clean(e.cause?.code || e.message)})`, { kind: "network" });
+  }
+  return readCatalog(json);
 }

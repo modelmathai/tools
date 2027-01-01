@@ -59,4 +59,4 @@ npm test        # no installation needed
 npm run docs    # rebuilds docs/OPTIONS.md
 ```
 
-The command has no dependencies, on purpose: it handles people's keys, so all of it should be easy to read. Only `src/api.js` uses the network. Never add tracking, and never print a key.
+The command has no dependencies, on purpose: it handles people's keys, so all of it should be easy to read. Only `src/api.js` uses the network. The model helper in `src/mcp.js` may write only protocol messages to standard output. Never add tracking, and never print a key.
