@@ -42,3 +42,15 @@ export function copyText(text, platform = process.platform) {
   const tools = platform === "darwin" ? [["pbcopy", []]] : platform === "win32" ? [["clip", []]] : [["wl-copy", []], ["xclip", ["-selection", "clipboard"]], ["xsel", ["-ib"]]];
   return tools.some(([c, a]) => spawnSync(c, a, { input: text, stdio: ["pipe", "ignore", "ignore"], timeout: 5000 }).status === 0);
 }
+
+/** Opens a web page in the person's browser. False when there is no browser to open, such as on a server. */
+export function openPage(url, platform = process.platform) {
+  // rundll32 takes the address as it is. "start" would go through cmd.exe, which reads & as the end of the command.
+  const [cmd, args] = platform === "darwin" ? ["open", [url]] : platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url]] : ["xdg-open", [url]];
+  if (platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return false;
+  if (!findProgram(cmd)) return false;
+  const child = spawn(cmd, args, { stdio: "ignore", detached: true });
+  child.on("error", () => {});
+  child.unref();
+  return true;
+}

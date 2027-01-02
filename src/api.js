@@ -1,4 +1,5 @@
-// The only file that uses the network. It talks to the service the person chose, and to nothing else.
+// The only file that uses the network. It talks to the service the person chose and, for costs and team plans, to the ModelMath site.
+// A key is only ever sent to the service it belongs to, never to the site.
 import { clean, UserError } from "./util.js";
 
 const headers = (conn) => ({ Authorization: `Bearer ${conn.key}`, "Content-Type": "application/json" });
@@ -93,4 +94,28 @@ export async function listModels(conn, { all = false } = {}) {
     if (conn.svc.id === "openrouter" && !all) return ids.filter((id) => id.endsWith(":free") || id === "openrouter/free").sort();
     return ids.sort();
   } catch (e) { throw wrap(e); } finally { done(); }
+}
+
+/** The ModelMath site, which has the prices and works out team plans. MODELMATH_SITE is for testing a local copy of it. */
+export const SITE = (process.env.MODELMATH_SITE || "https://modelmath.io").replace(/\/+$/, "");
+const siteCall = async (path, init) => {
+  try { return await fetch(SITE + path, { ...init, signal: AbortSignal.timeout(30_000) }); }
+  catch (e) { throw new UserError(e.name === "TimeoutError" ? `${SITE} did not answer in 30 seconds. Try again.` : `Could not reach ${SITE}. Check your internet connection. (${clean(e.cause?.code || e.message)})`, { kind: "network" }); }
+};
+
+/** Reads from the site, or sends it `body` as JSON. */
+export async function siteJson(path, body) {
+  const res = await siteCall(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const text = await res.text().catch(() => "");
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* handled below */ }
+  if (res.ok && json) return json;
+  const said = typeof json?.error === "string" ? clean(json.error).slice(0, 600) : "";
+  throw new UserError(res.status === 400 && said ? said : `${SITE} could not answer (error ${res.status}).${said ? ` It said: ${said}` : " Try again in a minute."}`, { kind: "site" });
+}
+
+/** Whether this version of the site has a file, for features that need a newer one. */
+export async function siteHas(path) {
+  const res = await siteCall(path, { method: "HEAD" });
+  return res.ok;
 }

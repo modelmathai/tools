@@ -5,7 +5,9 @@ import { daysOld, GOALS, modelsOf, NOT_FREE, SERVICES, signupLink, STALE_DAYS } 
 import { chat, listModels } from "./api.js";
 import { code, table } from "./code.js";
 import { CLI_TOOLS, guideFor, openCodeConfig, runEnv } from "./connect.js";
-import { copyText, git, runProgram } from "./process.js";
+import { cost } from "./cost.js";
+import { plan } from "./plan.js";
+import { copyText, git, openPage, runProgram } from "./process.js";
 import { hidden, question, readAll } from "./prompt.js";
 import { checkModel, connection, getService, isAccount, setupSteps } from "./services.js";
 import { configFile, load, save } from "./store.js";
@@ -33,6 +35,12 @@ Coding (inside a git project)
   modelmath commit              Suggest a message for your staged changes
   modelmath review              Look for bugs in your uncommitted changes
 
+Costs
+  modelmath plan <file>         Estimate a team's AI cost from a saved plan file
+  modelmath cost <model>        What a model costs by API or self-hosted
+  modelmath compare <a> <b>     The same, for 2 to 4 models side by side
+  modelmath help cost           The options for these three
+
 Your tools
   modelmath connect [tool]      Set up ${CLI_TOOLS.map((t) => t.label).join(", ")}
   modelmath run -- <program>    Start a program with your key and model filled in
@@ -54,6 +62,36 @@ Options
 Models on your own computer need no key. A key for a hosted service is saved only
 on this computer and sent only to that service.`;
 
+const COST_HELP = `modelmath plan, cost and compare: what AI costs
+
+  modelmath plan my-team.json               The estimate for a plan saved on modelmath.io/blueprint
+  modelmath plan my-team.json --pdf --excel Also save the PDF and the Excel file here (--force replaces them)
+  modelmath plan --example > my-team.json   A small plan file to edit
+
+  modelmath cost glm-5.3 --in 5M --out 1M
+  modelmath cost qwen4-35b --self-host --gpu-price 2.50 --hours 10 --days 20
+  modelmath compare glm-5.3 kimi-k3.1-pro --json
+
+How much you use it
+  --in <n> --out <n>     Tokens a month, such as 500k or 5M
+  --job <name>           Or a kind of work: chat (the default), coding, docs, extract
+  --messages <n>         and how many a day. Default: 20
+  --days <n>             Days a month. Default: 22
+
+Where it runs
+  --api                  Only pay per use
+  --self-host            Only on a machine you rent or own
+  --hours <n>            Hours a day the machine is on. Default: 1
+  --gpu-price <n>        Your own price for the whole machine, in dollars an hour
+  --mac <GB>, --gpu <GB> Check whether it fits on your Mac or graphics card
+
+What you get
+  --json                 JSON, for scripts
+  --web                  Also open the page on modelmath.io (cost and compare)
+
+Prices and scores come from modelmath.io. For plan, the answers in your file are sent there to
+work out the cost. The site does not store them. Your keys are never sent to it.`;
+
 const TASKS = {
   summarize: "Summarize this in up to 5 short bullets, then list any action items.",
   fix: "Fix the grammar and spelling and keep my tone. Return only the corrected text.",
@@ -65,6 +103,9 @@ const TASKS = {
 const OPTIONS = {
   service: { type: "string", short: "s" }, model: { type: "string", short: "m" }, file: { type: "string", short: "f", multiple: true },
   "key-stdin": { type: "boolean" }, account: { type: "string" }, "allow-secrets": { type: "boolean" },
+  in: { type: "string" }, out: { type: "string" }, job: { type: "string" }, messages: { type: "string" }, hours: { type: "string" }, days: { type: "string" },
+  "gpu-price": { type: "string" }, mac: { type: "string" }, gpu: { type: "string" }, api: { type: "boolean" }, "self-host": { type: "boolean" }, web: { type: "boolean" },
+  json: { type: "boolean" }, pdf: { type: "boolean" }, excel: { type: "boolean" }, example: { type: "boolean" }, force: { type: "boolean" },
   write: { type: "boolean" }, all: { type: "boolean" }, list: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
 };
 
@@ -268,6 +309,19 @@ async function command(name, args, o, rest) {
       if (o.list) return out(table());
       return code(args[0], { rest, setup: (id, c) => setup([id], {}, c) });
     case "chat": return converse(conn());
+    case "plan": {
+      if (args.length > 1) throw new UserError("Name one plan file at a time.");
+      const r = await plan(args[0], o, (path) => (path === "-" ? readAll() : readText(path)));
+      out(r.text);
+      if (r.notes.length) note(`\n${r.notes.join("\n")}`);
+      return;
+    }
+    case "cost": case "compare": {
+      const r = await cost(args, o, { compare: name === "compare" });
+      out(r.text);
+      if (r.page) note(openPage(r.page) ? `\nOpening ${r.page}` : `\nOpen this page: ${r.page}`);
+      return;
+    }
     case "ask": case "summarize": case "fix": case "explain": case "commit": case "review": {
       const c = conn();
       const files = [...(o.file ?? []), ...(name === "summarize" || name === "fix" || name === "explain" ? args : [])];
@@ -358,6 +412,7 @@ export async function main(argv) {
     catch (e) { throw new UserError(`${e.message.split(". ")[0]}. Run: modelmath help`); }
     const { values: o, positionals: [name, ...args] } = parsed;
     if (o.version) { out(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version); return 0; }
+    if (["plan", "cost", "compare"].includes(name === "help" ? args[0] : o.help ? name : "")) { out(COST_HELP); return 0; }
     if (!name || name === "help" || o.help) { out(HELP); return 0; }
     if (rest.length && name !== "run" && name !== "code") args.push(...rest);
     return (await command(name, args, o, rest)) ?? 0;
